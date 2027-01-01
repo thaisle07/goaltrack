@@ -289,6 +289,7 @@ export function OnboardingView({
   const [loadSampleCourses, setLoadSampleCourses] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('terms');
   const [profileError, setProfileError] = useState('');
   const [submitPhase, setSubmitPhase] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [submitErrorMsg, setSubmitErrorMsg] = useState('');
@@ -1746,13 +1747,28 @@ export function OnboardingView({
                         type="button"
                         onClick={(e) => {
                           e.preventDefault();
+                          e.stopPropagation();
+                          setLegalModalTab('terms');
                           setShowTermsModal(true);
                         }}
                         className="font-semibold text-[#005F69] hover:text-[#F26522] underline underline-offset-2 transition-colors cursor-pointer"
                       >
-                        {tr('Điều khoản sử dụng GoalTrack', 'GoalTrack Terms of Use')}
+                        {tr('Điều khoản sử dụng', 'Terms of Service')}
                       </button>
-                      {' '}
+                      {tr(' và ', ' and ')}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setLegalModalTab('privacy');
+                          setShowTermsModal(true);
+                        }}
+                        className="font-semibold text-[#005F69] hover:text-[#F26522] underline underline-offset-2 transition-colors cursor-pointer"
+                      >
+                        {tr('Chính sách bảo mật', 'Privacy Policy')}
+                      </button>
+                      {tr(' của GoalTrack', ' of GoalTrack')}{' '}
                       <span className="text-ueh-danger">*</span>
                     </label>
                   </div>
@@ -1792,16 +1808,37 @@ export function OnboardingView({
           )}
         </div>
 
-        {/* Web Footer Disclaimer */}
-        <footer className="mt-4 text-center text-[11.5px] leading-relaxed text-white/80 font-normal">
-          {tr(
-            'Website học tập và luyện thi độc lập, không phải hệ thống LMSE chính thức của UEH.',
-            'Independent study and quiz preparation platform, not an official UEH LMSE system.'
-          )}
+        {/* Web Footer Disclaimer & Legal Links */}
+        <footer className="mt-4 text-center text-[11.5px] leading-relaxed text-white/80 font-normal space-y-1">
+          <p>
+            {tr(
+              'Website học tập và luyện thi độc lập, không phải hệ thống LMSE chính thức của UEH.',
+              'Independent study and quiz preparation platform, not an official UEH LMSE system.'
+            )}
+          </p>
+          <div className="flex items-center justify-center gap-3 text-[11.5px] text-white/85">
+            <a
+              href="/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-white transition-colors"
+            >
+              {tr('Chính sách bảo mật', 'Privacy Policy')}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="/terms.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-white transition-colors"
+            >
+              {tr('Điều khoản sử dụng', 'Terms of Service')}
+            </a>
+          </div>
         </footer>
       </div>
 
-      {/* Terms of Use Modal */}
+      {/* Terms & Privacy Policy Modal */}
       {showTermsModal && (
         <div
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
@@ -1814,9 +1851,11 @@ export function OnboardingView({
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-[#CCCCCC] rounded-xl w-full max-w-xl shadow-2xl overflow-hidden max-h-[86vh] flex flex-col text-left"
           >
-            <div className="px-4 py-3 bg-[#F2F2F2] border-b border-[#DCDCDC] flex items-center justify-between shrink-0">
+            <div className="px-4 py-3 bg-[#F2F2F2] border-b border-[#DCDCDC] flex items-center justify-between gap-3 shrink-0">
               <h2 id="onboarding-terms-title" className="text-sm font-bold text-[#333333]">
-                {tr('Điều khoản sử dụng GoalTrack', 'GoalTrack Terms of Use')}
+                {legalModalTab === 'terms'
+                  ? tr('Điều khoản sử dụng GoalTrack', 'GoalTrack Terms of Service')
+                  : tr('Chính sách bảo mật GoalTrack', 'GoalTrack Privacy Policy')}
               </h2>
               <button
                 type="button"
@@ -1828,88 +1867,194 @@ export function OnboardingView({
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-[12.5px] leading-relaxed text-[#374151]">
-              <p className="text-[12px] text-[#6B7280]">
-                {tr(
-                  'Cập nhật lần cuối: 30/12/2026 · Áp dụng cho tất cả người dùng đăng ký và sử dụng hệ thống GoalTrack.',
-                  'Last updated: Dec 30, 2026 · Applies to all users registering and using GoalTrack.'
-                )}
-              </p>
-
-              <section className="space-y-1">
-                <h3 className="font-bold text-[#005F69]">
-                  {tr('1. Mục đích và Phạm vi nền tảng', '1. Purpose and Platform Scope')}
-                </h3>
-                <p>
-                  {tr(
-                    'GoalTrack là hệ thống hỗ trợ quản lý học tập, theo dõi điểm số GPA, lập lịch ôn thi, quản lý tài liệu và luyện thi trắc nghiệm độc lập dành cho sinh viên. GoalTrack không phải hệ thống LMSE hoặc cổng đào tạo chính thức của UEH; mọi dữ liệu điểm số và lịch học do người học tự quản lý để phục vụ mục đích học tập cá nhân.',
-                    'GoalTrack is an independent learning management, GPA tracking, study planning, document organization, and quiz practice platform for students. GoalTrack is not an official UEH LMSE or university portal.'
-                  )}
-                </p>
-              </section>
-
-              <section className="space-y-1">
-                <h3 className="font-bold text-[#005F69]">
-                  {tr('2. Điều kiện tài khoản & Email hợp lệ', '2. Account Eligibility & Valid Email')}
-                </h3>
-                <p>
-                  {tr(
-                    'Hệ thống chỉ chấp nhận đăng ký và đăng nhập bằng địa chỉ Gmail cá nhân (@gmail.com) hoặc Email giáo dục (.edu / .edu.vn). Người dùng cam kết cung cấp trung thực Họ và tên, MSSV và thông tin ngành học ở lần cập nhật đầu tiên; không mạo danh hoặc sử dụng MSSV của sinh viên khác.',
-                    'Registration and sign-in only accept personal Gmail (@gmail.com) or educational (.edu / .edu.vn) email addresses. Users agree to provide accurate profile details and must not impersonate another student.'
-                  )}
-                </p>
-              </section>
-
-              <section className="space-y-1">
-                <h3 className="font-bold text-[#005F69]">
-                  {tr('3. Quyền và Trách nhiệm khi sử dụng', '3. User Rights and Responsibilities')}
-                </h3>
-                <ul className="list-disc pl-4 space-y-1">
-                  <li>
-                    {tr(
-                      'Người dùng được toàn quyền tạo học phần, ghi chú, bộ đề thi thử, tài liệu ôn tập và chia sẻ học liệu hợp pháp với bạn bè.',
-                      'Users may create courses, notes, practice quizzes, study materials, and share lawful resources with friends.'
-                    )}
-                  </li>
-                  <li>
-                    {tr(
-                      'Không tải lên, chia sẻ nội dung vi phạm bản quyền, đề thi mật của nhà trường, mã độc hoặc nội dung phản cảm, quấy rối cộng đồng.',
-                      'Do not upload or share copyrighted leaks, confidential exam papers, malware, or abusive content.'
-                    )}
-                  </li>
-                  <li>
-                    {tr(
-                      'Chịu trách nhiệm tự sao lưu (Xuất/Nhập dữ liệu) và bảo vệ thiết bị cá nhân khi lưu phiên đăng nhập.',
-                      'You are responsible for backing up your data and securing your personal device when keeping a session signed in.'
-                    )}
-                  </li>
-                </ul>
-              </section>
-
-              <section className="space-y-1">
-                <h3 className="font-bold text-[#005F69]">
-                  {tr('4. Lưu trữ dữ liệu & Quyền riêng tư', '4. Data Storage & Privacy')}
-                </h3>
-                <p>
-                  {tr(
-                    'Dữ liệu học tập, điểm môn học, bài làm trắc nghiệm và tài liệu được lưu trữ cục bộ theo tài khoản của bạn trên trình duyệt. GoalTrack chỉ dùng Email và MSSV để định danh tài khoản, đồng bộ phiên học và hỗ trợ tính năng tìm kiếm/chia sẻ bạn bè trong hệ thống.',
-                    'Study records, grades, quiz attempts, and materials are stored locally per account in your browser. Email and Student ID are used strictly for account identification and in-app friend sharing.'
-                  )}
-                </p>
-              </section>
-
-              <section className="space-y-1">
-                <h3 className="font-bold text-[#005F69]">
-                  {tr('5. Hiệu lực và Thay đổi điều khoản', '5. Effective Date and Updates')}
-                </h3>
-                <p>
-                  {tr(
-                    'Khi tích vào ô đồng ý và hoàn tất cập nhật thông tin lần đầu, bạn xác nhận đã đọc, hiểu và chấp thuận toàn bộ điều khoản này. Nếu không đồng ý, bạn có thể dừng đăng ký và thoát khỏi quy trình đăng nhập.',
-                    'By checking the agreement box and completing your first-time profile setup, you confirm that you have read and accept these terms.'
-                  )}
-                </p>
-              </section>
+            <div className="px-4 pt-2.5 bg-[#F8FAFB] border-b border-[#E5E7EB] flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-1" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={legalModalTab === 'terms'}
+                  onClick={() => setLegalModalTab('terms')}
+                  className={`px-3 py-1.5 text-[12px] font-semibold border-b-2 transition-colors cursor-pointer ${
+                    legalModalTab === 'terms'
+                      ? 'border-[#005F69] text-[#005F69]'
+                      : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+                  }`}
+                >
+                  {tr('Điều khoản sử dụng', 'Terms of Service')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={legalModalTab === 'privacy'}
+                  onClick={() => setLegalModalTab('privacy')}
+                  className={`px-3 py-1.5 text-[12px] font-semibold border-b-2 transition-colors cursor-pointer ${
+                    legalModalTab === 'privacy'
+                      ? 'border-[#005F69] text-[#005F69]'
+                      : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+                  }`}
+                >
+                  {tr('Chính sách bảo mật', 'Privacy Policy')}
+                </button>
+              </div>
+              <a
+                href={legalModalTab === 'terms' ? '/terms.html' : '/privacy.html'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pb-1.5 text-[11.5px] font-medium text-[#005F69] hover:text-[#F26522] underline underline-offset-2"
+              >
+                {tr('Mở trang riêng', 'Open full page')}
+              </a>
             </div>
+
+            {legalModalTab === 'terms' ? (
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-[12.5px] leading-relaxed text-[#374151]">
+                <p className="text-[12px] text-[#6B7280]">
+                  {tr(
+                    'Cập nhật lần cuối: 01/01/2027 · Áp dụng cho tất cả người dùng đăng ký và sử dụng hệ thống GoalTrack.',
+                    'Last updated: Jan 1, 2027 · Applies to all users registering and using GoalTrack.'
+                  )}
+                </p>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('1. Mục đích và Phạm vi nền tảng', '1. Purpose and Platform Scope')}
+                  </h3>
+                  <p>
+                    {tr(
+                      'GoalTrack là hệ thống hỗ trợ quản lý học tập, theo dõi điểm số GPA, lập lịch ôn thi, quản lý tài liệu và luyện thi trắc nghiệm độc lập dành cho sinh viên. GoalTrack không phải hệ thống LMSE hoặc cổng đào tạo chính thức của UEH; mọi dữ liệu điểm số và lịch học do người học tự quản lý để phục vụ mục đích học tập cá nhân.',
+                      'GoalTrack is an independent learning management, GPA tracking, study planning, document organization, and quiz practice platform for students. GoalTrack is not an official UEH LMSE or university portal.'
+                    )}
+                  </p>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('2. Điều kiện tài khoản & Email hợp lệ', '2. Account Eligibility & Valid Email')}
+                  </h3>
+                  <p>
+                    {tr(
+                      'Hệ thống chỉ chấp nhận đăng ký và đăng nhập bằng địa chỉ Gmail cá nhân (@gmail.com) hoặc Email giáo dục (.edu / .edu.vn). Người dùng cam kết cung cấp trung thực Họ và tên, MSSV và thông tin ngành học ở lần cập nhật đầu tiên; không mạo danh hoặc sử dụng MSSV của sinh viên khác.',
+                      'Registration and sign-in only accept personal Gmail (@gmail.com) or educational (.edu / .edu.vn) email addresses. Users agree to provide accurate profile details and must not impersonate another student.'
+                    )}
+                  </p>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('3. Quyền và Trách nhiệm khi sử dụng', '3. User Rights and Responsibilities')}
+                  </h3>
+                  <ul className="list-disc pl-4 space-y-1">
+                    <li>
+                      {tr(
+                        'Người dùng được toàn quyền tạo học phần, ghi chú, bộ đề thi thử, tài liệu ôn tập và chia sẻ học liệu hợp pháp với bạn bè.',
+                        'Users may create courses, notes, practice quizzes, study materials, and share lawful resources with friends.'
+                      )}
+                    </li>
+                    <li>
+                      {tr(
+                        'Không tải lên, chia sẻ nội dung vi phạm bản quyền, đề thi mật của nhà trường, mã độc hoặc nội dung phản cảm, quấy rối cộng đồng.',
+                        'Do not upload or share copyrighted leaks, confidential exam papers, malware, or abusive content.'
+                      )}
+                    </li>
+                    <li>
+                      {tr(
+                        'Chịu trách nhiệm tự sao lưu và bảo vệ thiết bị cá nhân khi lưu phiên đăng nhập.',
+                        'You are responsible for backing up your data and securing your personal device when keeping a session signed in.'
+                      )}
+                    </li>
+                  </ul>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('4. Tích hợp Google Drive & Lưu trữ dữ liệu', '4. Google Drive & Data Storage')}
+                  </h3>
+                  <p>
+                    {tr(
+                      'Dữ liệu học phần, điểm môn học và lịch học được đồng bộ an toàn theo tài khoản của bạn. Tài liệu bạn tải lên được lưu trực tiếp vào thư mục GoalTrack Documents trên Google Drive cá nhân của chính bạn và tuân theo dung lượng, điều khoản của Google Drive.',
+                      'Course records, grades, and study schedules sync securely to your account. Uploaded files are stored directly inside the GoalTrack Documents folder in your own Google Drive.'
+                    )}
+                  </p>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('5. Hiệu lực và Thay đổi điều khoản', '5. Effective Date and Updates')}
+                  </h3>
+                  <p>
+                    {tr(
+                      'Khi tích vào ô đồng ý và hoàn tất cập nhật thông tin lần đầu, bạn xác nhận đã đọc, hiểu và chấp thuận toàn bộ điều khoản này cùng Chính sách bảo mật. Nếu không đồng ý, bạn có thể dừng đăng ký và thoát khỏi quy trình đăng nhập.',
+                      'By checking the agreement box and completing your first-time profile setup, you confirm that you have read and accept these Terms and the Privacy Policy.'
+                    )}
+                  </p>
+                </section>
+              </div>
+            ) : (
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-[12.5px] leading-relaxed text-[#374151]">
+                <p className="text-[12px] text-[#6B7280]">
+                  {tr(
+                    'Cập nhật lần cuối: 01/01/2027 · Cam kết bảo vệ dữ liệu sinh viên và tuân thủ Chính sách dữ liệu người dùng Google API (Limited Use).',
+                    'Last updated: Jan 1, 2027 · Committed to student privacy and Google API Services User Data Policy (Limited Use).'
+                  )}
+                </p>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('1. Thông tin thu thập', '1. Information We Collect')}
+                  </h3>
+                  <p>
+                    {tr(
+                      'GoalTrack chỉ thu thập email Google, tên tài khoản cơ bản để xác thực đăng nhập, cùng thông tin học tập bạn tự nhập (Họ tên, MSSV, ngành học, điểm số, lịch ôn tập) nhằm vận hành các tính năng học tập và chia sẻ bạn bè trong hệ thống.',
+                      'GoalTrack collects only your Google email and basic profile to authenticate sign-in, plus academic data you enter voluntarily (name, Student ID, major, grades, study plans).'
+                    )}
+                  </p>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('2. Quyền Google Drive (drive.file)', '2. Google Drive Scope (drive.file)')}
+                  </h3>
+                  <p>
+                    {tr(
+                      'Ứng dụng chỉ xin quyền ở mức tệp do chính GoalTrack tạo ra (drive.file). Khi bạn tải tài liệu lên, tệp được lưu thẳng vào thư mục GoalTrack Documents trên Google Drive cá nhân của bạn. GoalTrack không bao giờ xem, đọc, sửa hoặc xóa bất kỳ tệp nào khác trong Drive của bạn.',
+                      'GoalTrack requests only per-file drive.file access. Uploaded files go directly into a dedicated GoalTrack Documents folder on your Google Drive; unrelated Drive files are never accessed.'
+                    )}
+                  </p>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('3. Cam kết Limited Use & Bảo mật', '3. Limited Use & Security')}
+                  </h3>
+                  <ul className="list-disc pl-4 space-y-1">
+                    <li>
+                      {tr(
+                        'Không bán, cho thuê hoặc chia sẻ dữ liệu Google hay tài liệu của bạn cho bên thứ ba, quảng cáo hoặc huấn luyện AI.',
+                        'We never sell, rent, or share your Google data or uploaded files with third parties, ads, or AI model training.'
+                      )}
+                    </li>
+                    <li>
+                      {tr(
+                        'Token truy cập Google Drive chỉ giữ tạm thời trong bộ nhớ RAM của phiên duyệt web hiện tại, không lưu lên máy chủ.',
+                        'Google Drive access tokens remain strictly in active browser memory and are never stored on servers.'
+                      )}
+                    </li>
+                  </ul>
+                </section>
+
+                <section className="space-y-1">
+                  <h3 className="font-bold text-[#005F69]">
+                    {tr('4. Quyền thu hồi & Liên hệ xóa dữ liệu', '4. Revocation & Data Deletion')}
+                  </h3>
+                  <p>
+                    {tr(
+                      'Bạn có thể thu hồi quyền truy cập bất kỳ lúc nào trong trang Quyền của Tài khoản Google hoặc xóa tệp trực tiếp trong thư mục GoalTrack Documents. Yêu cầu xóa tài khoản vui lòng gửi về email: lequocthai0307@gmail.com.',
+                      'You may revoke access anytime in Google Account Permissions or request full account deletion by emailing lequocthai0307@gmail.com.'
+                    )}
+                  </p>
+                </section>
+              </div>
+            )}
 
             <div className="px-4 py-3 bg-[#F8FAFB] border-t border-[#DCDCDC] flex items-center justify-end gap-2.5 shrink-0">
               <button
@@ -1928,7 +2073,7 @@ export function OnboardingView({
                 }}
                 className="px-4 py-1.5 rounded-lg bg-[#005F69] hover:bg-[#004c54] text-white text-[12.5px] font-semibold transition-colors cursor-pointer"
               >
-                {tr('Tôi đồng ý với điều khoản', 'I agree to the terms')}
+                {tr('Tôi đồng ý', 'I agree')}
               </button>
             </div>
           </div>
