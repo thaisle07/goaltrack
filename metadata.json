@@ -1,0 +1,6 @@
+{
+  "name": "UEH Student Academic Portal",
+  "description": "Cổng thông tin học tập cá nhân cho sinh viên UEH theo dõi GPA/CPA, điểm thành phần, lời khuyên tự động và hồ sơ giảng viên theo quy chế đánh giá hiện hành của UEH.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

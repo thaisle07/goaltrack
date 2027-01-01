@@ -1,0 +1,344 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Open Sans", "Segoe UI", Arial, sans-serif;
+  --font-mono: "Open Sans", "Segoe UI", Arial, sans-serif;
+
+  /* Refined Academic Moodle Palette */
+  --color-ueh-teal: #005F69;
+  --color-ueh-teal-dark: #004A52;
+  --color-ueh-mint: #0D9488;
+  --color-ueh-mint-soft: #EDF6F5;
+  --color-ueh-orange: #F26522;
+  --color-ueh-orange-dark: #D95314;
+  --color-ueh-bg: #F4F4F4;
+  --color-ueh-danger: #DC2626;
+  --color-ueh-info: #0369A1;
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  html,
+  body {
+    background-color: #FFFFFF;
+    color: #333333;
+    font-family: var(--font-sans);
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #0B1117;
+    color: #E2E8F0;
+    color-scheme: dark;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  a,
+  a:hover {
+    text-decoration: none;
+  }
+
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label:has(input[type="checkbox"]:not(:disabled)),
+  label:has(input[type="radio"]:not(:disabled)),
+  label:has(input[type="file"]:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Balanced custom chevron for all single-select dropdowns */
+select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.35rem;
+  cursor: pointer;
+}
+
+html.dark select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Classic blue rounded-square checkboxes matching Moodle/browser style */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px !important;
+  border: 1.5px solid #767676;
+  background-color: #FFFFFF;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 11px 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #0075FF;
+  border-color: #0066DC;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4L6.6 11.8L12.8 4.4'/%3E%3C/svg%3E");
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid #0075FF;
+  outline-offset: 1px;
+}
+
+html.dark input[type="checkbox"] {
+  background-color: #0F172A;
+  border-color: #64748B;
+}
+
+html.dark input[type="checkbox"]:checked {
+  background-color: #0075FF;
+  border-color: #3B82F6;
+}
+
+/* Smooth view entry without layout or opacity flicker */
+.view-enter {
+  animation: none;
+}
+
+@keyframes navSpinRing {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.nav-spin-ring {
+  animation-name: navSpinRing;
+  animation-timing-function: cubic-bezier(0.35, 0.1, 0.25, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+/* Minimal running bar for Loading screen */
+@keyframes loadingSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.loading-bar-runner {
+  animation: loadingSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes gtPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes gtStrokeDraw {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes gtSuccessFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.gt-pop-in {
+  animation: gtPopIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.gt-stroke-draw {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: gtStrokeDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+}
+
+.gt-success-bar {
+  transform-origin: left center;
+  animation: gtSuccessFill 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smooth GPU-compositor-only animations for Login / Onboarding wave backdrop */
+@keyframes auroraDriftA {
+  0% {
+    transform: translate3d(-1.8%, 1%, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(1.6%, -1.4%, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(-0.8%, 1.8%, 0) scale(1.02);
+  }
+}
+
+@keyframes auroraDriftB {
+  0% {
+    transform: translate3d(1.8%, -1%, 0) scale(1.03);
+  }
+  50% {
+    transform: translate3d(-1.8%, 1.4%, 0) scale(1.01);
+  }
+  100% {
+    transform: translate3d(1%, -1.6%, 0) scale(1.05);
+  }
+}
+
+@keyframes auroraCorePulse {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.login-aurora-a {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: auroraDriftA 22s ease-in-out infinite alternate;
+}
+
+.login-aurora-b {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: auroraDriftB 28s ease-in-out infinite alternate;
+}
+
+.login-aurora-core {
+  transform-origin: center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: auroraCorePulse 14s ease-in-out infinite alternate;
+}
+
+/* Pre-baked GPU textures moved strictly via translate3d (0ms paint per frame) */
+.login-gpu-layer {
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+.login-orb-stream {
+  background: radial-gradient(
+    closest-side,
+    rgba(20, 184, 166, 0.28) 0%,
+    rgba(13, 148, 136, 0.16) 36%,
+    rgba(0, 95, 105, 0.07) 66%,
+    rgba(0, 95, 105, 0) 100%
+  );
+  mix-blend-mode: screen;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: strict;
+}
+
+.login-orb-core {
+  background: radial-gradient(
+    closest-side,
+    rgba(167, 243, 208, 0.24) 0%,
+    rgba(45, 212, 191, 0.13) 34%,
+    rgba(242, 101, 34, 0.07) 60%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mix-blend-mode: screen;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: strict;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-aurora-a,
+  .login-aurora-b,
+  .login-aurora-core {
+    animation: none;
+  }
+}
+
+/* Subtle thin scrollbar for main viewport only */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.14);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.25);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.38);
+}
