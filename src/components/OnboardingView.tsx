@@ -962,13 +962,14 @@ export function OnboardingView({
               )}
 
               {isSupabaseConfigured && onStartGoogleOAuth ? (
-                <div className="space-y-3.5">
-                  <p className="text-[12.5px] text-[#4B5563] text-center leading-relaxed">
-                    {tr(
-                      'Đăng nhập trực tiếp bằng tài khoản Google (@gmail.com) hoặc Email giáo dục (.edu / .edu.vn) để đồng bộ dữ liệu và tự động lưu tài liệu lên Google Drive cá nhân.',
-                      'Sign in directly with Google (@gmail.com) or an educational email (.edu / .edu.vn) to sync data and auto-save documents to your Google Drive.'
-                    )}
-                  </p>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 pt-1">
+                    <div className="h-px flex-1 bg-[#E5E7EB]" />
+                    <span className="text-[12px] font-medium text-[#6B7280] whitespace-nowrap">
+                      {tr('Chọn phương thức đăng nhập', 'Choose a sign-in method')}
+                    </span>
+                    <div className="h-px flex-1 bg-[#E5E7EB]" />
+                  </div>
 
                   <button
                     type="button"
