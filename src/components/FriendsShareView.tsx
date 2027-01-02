@@ -8,7 +8,6 @@ import {
   UserCheck,
   UserMinus,
   Users,
-  X,
 } from 'lucide-react';
 import {
   FriendRequest,
@@ -23,6 +22,7 @@ import { FloatingMenu } from './FloatingMenu';
 import { MoodleActivityIcon, MoodleBlockHeader, MoodleDropdown, MoodleNavigationBlock } from './MoodleBlocks';
 import { MoodleFriendsBlockIcon } from './MoodleIcons';
 import { useAppLanguage } from '../utils/i18n';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
 
 export interface ImportShareDestination {
   mode: 'existing_course' | 'new_course';
@@ -58,18 +58,7 @@ interface FriendsShareViewProps {
   ) => void;
   onDeleteShareRecord: (shareId: string) => void;
   onActivateCredentials: (email: string, password: string) => { ok: boolean; error?: string };
-  onRegisterAdditionalAccount: (payload: {
-    email: string;
-    password: string;
-    fullName: string;
-    studentId: string;
-    major: string;
-    className: string;
-    cohort: string;
-    switchAfterCreate: boolean;
-  }) => { ok: boolean; error?: string };
   onSwitchAccount: (accountId: string) => void;
-  onLogout: () => void;
   onOpenChatWithFriend?: (friend: RegisteredAccount) => void;
 }
 
@@ -95,9 +84,7 @@ export function FriendsShareView({
   onImportSharedItem,
   onDeleteShareRecord,
   onActivateCredentials,
-  onRegisterAdditionalAccount,
   onSwitchAccount,
-  onLogout,
   onOpenChatWithFriend,
 }: FriendsShareViewProps) {
   const { lang, tr } = useAppLanguage();
@@ -111,18 +98,6 @@ export function FriendsShareView({
   const [actPassword, setActPassword] = useState('');
   const [actConfirm, setActConfirm] = useState('');
   const [actError, setActError] = useState('');
-
-  // Quick register another account modal (for easy multi-account testing on same browser)
-  const [addAccModalOpen, setAddAccModalOpen] = useState(false);
-  const [newAccEmail, setNewAccEmail] = useState('');
-  const [newAccPassword, setNewAccPassword] = useState('');
-  const [newAccName, setNewAccName] = useState('');
-  const [newAccMssv, setNewAccMssv] = useState('');
-  const [newAccMajor, setNewAccMajor] = useState('');
-  const [newAccClass, setNewAccClass] = useState('');
-  const [newAccCohort, setNewAccCohort] = useState('');
-  const [newAccSwitch, setNewAccSwitch] = useState(false);
-  const [newAccError, setNewAccError] = useState('');
 
   // Share import destination picker state
   const [importTargetShareId, setImportTargetShareId] = useState<string | null>(null);
@@ -144,16 +119,20 @@ export function FriendsShareView({
     [allAccounts, activeAccount.accountId]
   );
 
+  const trimmedQuery = mssvQuery.trim();
+  const hasSearchQuery = trimmedQuery.length > 0;
+
   const searchMatches = useMemo(() => {
-    const q = mssvQuery.trim().toLowerCase();
-    if (!q) return otherAccounts;
+    const q = trimmedQuery.toLowerCase();
+    if (!q) return [];
     return otherAccounts.filter(
       (a) =>
         a.profile.studentId.toLowerCase().includes(q) ||
         a.profile.fullName.toLowerCase().includes(q) ||
-        a.profile.major.toLowerCase().includes(q)
+        a.profile.major.toLowerCase().includes(q) ||
+        (a.email || '').toLowerCase().includes(q)
     );
-  }, [otherAccounts, mssvQuery]);
+  }, [otherAccounts, trimmedQuery]);
 
   const accMap = useMemo(
     () => new Map(allAccounts.map((a) => [a.accountId, a])),
@@ -265,33 +244,6 @@ export function FriendsShareView({
     setActivateOpen(false);
     setActPassword('');
     setActConfirm('');
-  };
-
-  const handleCreateOtherAccount = (e: React.FormEvent) => {
-    e.preventDefault();
-    setNewAccError('');
-    const res = onRegisterAdditionalAccount({
-      email: newAccEmail,
-      password: newAccPassword,
-      fullName: newAccName,
-      studentId: newAccMssv,
-      major: newAccMajor,
-      className: newAccClass,
-      cohort: newAccCohort,
-      switchAfterCreate: newAccSwitch,
-    });
-    if (!res.ok) {
-      setNewAccError(res.error || tr('Không thể tạo tài khoản.', 'Could not create account.'));
-      return;
-    }
-    setAddAccModalOpen(false);
-    setNewAccEmail('');
-    setNewAccPassword('');
-    setNewAccName('');
-    setNewAccMssv('');
-    setNewAccMajor('');
-    setNewAccClass('');
-    setNewAccCohort('');
   };
 
   const handleDecodeCode = () => {
@@ -490,24 +442,6 @@ export function FriendsShareView({
             title={tr('Bạn bè theo MSSV', 'Friends by Student ID')}
             moodleIcon={<MoodleFriendsBlockIcon className="w-7 h-7" />}
             asH1
-            right={
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAddAccModalOpen(true)}
-                  className="px-3 py-1.5 rounded-[1.5px] border border-[#CCCCCC] bg-white hover:border-[#005F69] hover:text-[#005F69] text-xs font-semibold text-[#333333] transition-colors cursor-pointer"
-                >
-                  {tr('Tạo / Đổi tài khoản', 'Create / Switch account')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="px-3 py-1.5 rounded-[1.5px] bg-[#C9302C] hover:bg-[#AC2925] text-white text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  {tr('Đăng xuất', 'Sign out')}
-                </button>
-              </div>
-            }
           />
 
           {/* Active Student Identity Strip */}
@@ -697,10 +631,10 @@ export function FriendsShareView({
                         value={mssvQuery}
                         onChange={(e) => setMssvQuery(e.target.value)}
                         placeholder={tr(
-                          'Nhập MSSV (VD: 31241023456), họ tên hoặc ngành học...',
-                          'Enter Student ID, full name, or major...'
+                          'Nhập MSSV (VD: 31241023456), họ tên, ngành học hoặc email...',
+                          'Enter Student ID, full name, major, or email...'
                         )}
-                        aria-label={tr('Tìm bạn học theo MSSV, họ tên hoặc ngành học', 'Find classmates by Student ID, name, or major')}
+                        aria-label={tr('Tìm bạn học theo MSSV, họ tên, ngành học hoặc email', 'Find classmates by Student ID, name, major, or email')}
                         className="w-full pl-9 pr-3 py-2.5 rounded-[1.5px] border border-[#CCCCCC] bg-white text-xs focus:border-[#005F69] focus:outline-none"
                       />
                     </div>
@@ -715,33 +649,18 @@ export function FriendsShareView({
                     )}
                   </div>
 
-                  {otherAccounts.length === 0 ? (
-                    <div className="p-5 border border-dashed border-[#CCCCCC] bg-[#FAFAFA] space-y-2.5 rounded-[1.5px]">
-                      <div className="font-bold text-sm text-[#333333]">
-                        {tr(
-                          'Chưa có tài khoản sinh viên nào khác đăng ký trên trình duyệt này',
-                          'No other student accounts registered in this browser yet'
-                        )}
-                      </div>
-                      <p className="text-[#666666] leading-relaxed">
-                        {tr(
-                          'Bạn có thể đăng ký thêm một tài khoản bạn bè với Email và MSSV khác ngay tại đây để trải nghiệm tìm MSSV, gửi lời mời kết bạn, chuyển tài khoản chấp nhận và chia sẻ tài liệu hoặc bài kiểm tra cho nhau.',
-                          'You can register an extra friend account with another Email and Student ID here to test finding IDs, sending friend requests, switching accounts, and sharing materials or exams.'
-                        )}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setAddAccModalOpen(true)}
-                        className="px-4 py-2 rounded-[1.5px] bg-[#F26522] hover:bg-[#d95314] text-white font-bold transition-colors cursor-pointer"
-                      >
-                        {tr('Đăng ký thêm tài khoản bạn bè ngay', 'Register a friend account')}
-                      </button>
+                  {!hasSearchQuery ? (
+                    <div className="p-3.5 border border-[#EAEAEA] bg-[#FAFAFA] text-[#666666] rounded-[1.5px]">
+                      {tr(
+                        'Nhập MSSV, họ tên, ngành học hoặc email của bạn học vào ô trên để tìm kiếm và gửi lời mời kết bạn.',
+                        'Enter a classmate\'s Student ID, full name, major, or email above to search and send a friend request.'
+                      )}
                     </div>
                   ) : searchMatches.length === 0 ? (
                     <div className="p-4 border border-[#EAEAEA] text-center text-[#777777] rounded-[1.5px]">
                       {tr(
-                        `Không tìm thấy sinh viên nào có MSSV hoặc tên khớp "${mssvQuery}".`,
-                        `No students matching "${mssvQuery}".`
+                        `Không tìm thấy sinh viên nào có thông tin khớp "${trimmedQuery}".`,
+                        `No students matching "${trimmedQuery}".`
                       )}
                     </div>
                   ) : (
@@ -792,14 +711,16 @@ export function FriendsShareView({
                                       <span>{tr('Nhắn tin', 'Message')}</span>
                                     </button>
                                   )}
-                                  <button
-                                    type="button"
-                                    onClick={() => onSwitchAccount(acc.accountId)}
-                                    className="px-2.5 py-1 rounded-[1.5px] border border-[#CCCCCC] hover:border-[#005F69] hover:text-[#005F69] text-[11px] font-semibold transition-colors cursor-pointer"
-                                    title={tr('Chuyển sang tài khoản này', 'Switch to this account')}
-                                  >
-                                    {tr('Đổi sang tài khoản này', 'Switch to this account')}
-                                  </button>
+                                  {!isSupabaseConfigured && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSwitchAccount(acc.accountId)}
+                                      className="px-2.5 py-1 rounded-[1.5px] border border-[#CCCCCC] hover:border-[#005F69] hover:text-[#005F69] text-[11px] font-semibold transition-colors cursor-pointer"
+                                      title={tr('Chuyển sang tài khoản này', 'Switch to this account')}
+                                    >
+                                      {tr('Đổi sang tài khoản này', 'Switch to this account')}
+                                    </button>
+                                  )}
                                 </>
                               ) : isOutgoingPending && rel ? (
                                 <>
@@ -813,13 +734,15 @@ export function FriendsShareView({
                                   >
                                     {tr('Thu hồi', 'Cancel')}
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => onSwitchAccount(acc.accountId)}
-                                    className="px-2.5 py-1 rounded-[1.5px] border border-[#CCCCCC] hover:border-[#005F69] hover:text-[#005F69] text-[11px] font-semibold transition-colors cursor-pointer"
-                                  >
-                                    {tr('Chuyển sang để duyệt', 'Switch to accept')}
-                                  </button>
+                                  {!isSupabaseConfigured && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSwitchAccount(acc.accountId)}
+                                      className="px-2.5 py-1 rounded-[1.5px] border border-[#CCCCCC] hover:border-[#005F69] hover:text-[#005F69] text-[11px] font-semibold transition-colors cursor-pointer"
+                                    >
+                                      {tr('Chuyển sang để duyệt', 'Switch to accept')}
+                                    </button>
+                                  )}
                                 </>
                               ) : isIncomingPending && rel ? (
                                 <>
@@ -847,13 +770,15 @@ export function FriendsShareView({
                                   >
                                     {tr('Kết bạn', 'Add friend')}
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => onSwitchAccount(acc.accountId)}
-                                    className="px-2.5 py-1.5 rounded-[1.5px] border border-[#CCCCCC] hover:border-[#005F69] hover:text-[#005F69] text-[11px] font-semibold transition-colors cursor-pointer"
-                                  >
-                                    {tr('Đổi sang tài khoản này', 'Switch to this account')}
-                                  </button>
+                                  {!isSupabaseConfigured && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSwitchAccount(acc.accountId)}
+                                      className="px-2.5 py-1.5 rounded-[1.5px] border border-[#CCCCCC] hover:border-[#005F69] hover:text-[#005F69] text-[11px] font-semibold transition-colors cursor-pointer"
+                                    >
+                                      {tr('Đổi sang tài khoản này', 'Switch to this account')}
+                                    </button>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -992,18 +917,35 @@ export function FriendsShareView({
                             >
                               {(close) => (
                                 <>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      close();
-                                      onSwitchAccount(friend.accountId);
-                                    }}
-                                    className="w-full text-left px-3 py-2 flex items-center gap-2 hover:text-[#005F69] transition-colors cursor-pointer"
-                                  >
-                                    <Users className="w-3.5 h-3.5 text-[#005F69]" />
-                                    <span>{tr('Đổi sang tài khoản này', 'Switch to this account')}</span>
-                                  </button>
-                                  <div className="my-1 border-t border-[#EAEAEA]" />
+                                  {onOpenChatWithFriend && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        close();
+                                        onOpenChatWithFriend(friend);
+                                      }}
+                                      className="w-full text-left px-3 py-2 flex items-center gap-2 hover:text-[#005F69] transition-colors cursor-pointer"
+                                    >
+                                      <MessageCircle className="w-3.5 h-3.5 text-[#005F69]" />
+                                      <span>{tr('Nhắn tin', 'Message')}</span>
+                                    </button>
+                                  )}
+                                  {!isSupabaseConfigured && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        close();
+                                        onSwitchAccount(friend.accountId);
+                                      }}
+                                      className="w-full text-left px-3 py-2 flex items-center gap-2 hover:text-[#005F69] transition-colors cursor-pointer"
+                                    >
+                                      <Users className="w-3.5 h-3.5 text-[#005F69]" />
+                                      <span>{tr('Đổi sang tài khoản này', 'Switch to this account')}</span>
+                                    </button>
+                                  )}
+                                  {(onOpenChatWithFriend || !isSupabaseConfigured) && (
+                                    <div className="my-1 border-t border-[#EAEAEA]" />
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -1318,190 +1260,6 @@ export function FriendsShareView({
         onOpenLecturers={onOpenLecturers}
         onOpenSettings={onOpenSettings}
       />
-
-      {/* QUICK REGISTER ANOTHER ACCOUNT MODAL */}
-      {addAccModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          onClick={() => setAddAccModalOpen(false)}
-        >
-          <form
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleCreateOtherAccount}
-            className="bg-white border border-[#CCCCCC] rounded-[1.5px] w-full max-w-lg shadow-xl overflow-hidden text-xs"
-          >
-            <div className="px-5 py-3 bg-[#F2F2F2] border-b border-[#DCDCDC] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#333333]">
-                {tr('Đăng ký thêm tài khoản sinh viên', 'Register another student account')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAddAccModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-3">
-              {newAccError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 text-ueh-danger font-semibold rounded-[1.5px]">
-                  {newAccError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="friends-new-acc-email" className="block font-semibold mb-1">
-                    Email <span className="text-ueh-danger">*</span>
-                  </label>
-                  <input
-                    id="friends-new-acc-email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={newAccEmail}
-                    onChange={(e) => setNewAccEmail(e.target.value)}
-                    placeholder="banbe@gmail.com"
-                    className="w-full px-3 py-2 rounded-[1.5px] border border-[#CCCCCC] bg-white focus:border-[#005F69] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="friends-new-acc-password" className="block font-semibold mb-1">
-                    {tr('Mật khẩu tối thiểu 6 ký tự', 'Password min 6 chars')} <span className="text-ueh-danger">*</span>
-                  </label>
-                  <input
-                    id="friends-new-acc-password"
-                    name="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    minLength={6}
-                    value={newAccPassword}
-                    onChange={(e) => setNewAccPassword(e.target.value)}
-                    placeholder="••••••"
-                    className="w-full px-3 py-2 rounded-[1.5px] border border-[#CCCCCC] bg-white focus:border-[#005F69] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="friends-new-acc-name" className="block font-semibold mb-1">
-                    {tr('Họ và tên', 'Full name')} <span className="text-ueh-danger">*</span>
-                  </label>
-                  <input
-                    id="friends-new-acc-name"
-                    name="fullName"
-                    type="text"
-                    autoComplete="name"
-                    required
-                    value={newAccName}
-                    onChange={(e) => setNewAccName(e.target.value)}
-                    placeholder="Trần Minh Khoa"
-                    className="w-full px-3 py-2 rounded-[1.5px] border border-[#CCCCCC] bg-white focus:border-[#005F69] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="friends-new-acc-mssv" className="block font-semibold mb-1">
-                    {tr('MSSV', 'Student ID')} <span className="text-ueh-danger">*</span>
-                  </label>
-                  <input
-                    id="friends-new-acc-mssv"
-                    name="studentId"
-                    type="text"
-                    autoComplete="off"
-                    required
-                    value={newAccMssv}
-                    onChange={(e) => setNewAccMssv(e.target.value)}
-                    placeholder="31241099888"
-                    className="w-full px-3 py-2 rounded-[1.5px] border border-[#CCCCCC] bg-white tabular-nums focus:border-[#005F69] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <label htmlFor="friends-new-acc-major" className="block font-semibold mb-1">
-                    {tr('Ngành học', 'Major')} <span className="text-ueh-danger">*</span>
-                  </label>
-                  <input
-                    id="friends-new-acc-major"
-                    name="major"
-                    type="text"
-                    autoComplete="off"
-                    required
-                    value={newAccMajor}
-                    onChange={(e) => setNewAccMajor(e.target.value)}
-                    placeholder={tr('Kế toán doanh nghiệp', 'Corporate Accounting')}
-                    className="w-full px-3 py-2 rounded-[1.5px] border border-[#CCCCCC] bg-white focus:border-[#005F69] focus:outline-none"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <div>
-                    <label htmlFor="friends-new-acc-class" className="block font-semibold mb-1">{tr('Lớp', 'Class')}</label>
-                    <input
-                      id="friends-new-acc-class"
-                      name="className"
-                      type="text"
-                      autoComplete="off"
-                      value={newAccClass}
-                      onChange={(e) => setNewAccClass(e.target.value)}
-                      placeholder="AC001"
-                      className="w-full px-2 py-2 rounded-[1.5px] border border-[#CCCCCC] bg-white focus:border-[#005F69] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="friends-new-acc-cohort" className="block font-semibold mb-1">{tr('Khóa', 'Cohort')}</label>
-                    <input
-                      id="friends-new-acc-cohort"
-                      name="cohort"
-                      type="text"
-                      autoComplete="off"
-                      value={newAccCohort}
-                      onChange={(e) => setNewAccCohort(e.target.value)}
-                      placeholder="K50"
-                      className="w-full px-2 py-2 rounded-[1.5px] border border-[#CCCCCC] bg-white focus:border-[#005F69] focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <label
-                htmlFor="friends-new-acc-switch"
-                className="inline-flex items-center gap-2 pt-1 font-semibold text-[#333333] cursor-pointer"
-              >
-                <input
-                  id="friends-new-acc-switch"
-                  name="switchToNewAccount"
-                  type="checkbox"
-                  checked={newAccSwitch}
-                  onChange={(e) => setNewAccSwitch(e.target.checked)}
-                  className="accent-[#0075FF] cursor-pointer"
-                />
-                <span>{tr('Chuyển ngay sang tài khoản vừa tạo sau khi đăng ký', 'Switch to this new account immediately')}</span>
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddAccModalOpen(false)}
-                  className="px-3 py-1.5 rounded-[1.5px] bg-[#C9302C] hover:bg-[#AC2925] text-white font-semibold transition-colors cursor-pointer"
-                >
-                  {tr('Hủy', 'Cancel')}
-                </button>
-                <button
-                  type="submit"
-                  className="px-3 py-1.5 rounded-[1.5px] bg-[#F26522] hover:bg-[#d95314] text-white font-semibold transition-colors cursor-pointer"
-                >
-                  {tr('Tạo tài khoản', 'Create account')}
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      )}
     </div>
   );
 }

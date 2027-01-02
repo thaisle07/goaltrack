@@ -819,9 +819,26 @@ export function StudentProfileModal({
   const isFullNameLocked = Boolean(lockProfileIdentity && profile.fullName.trim());
   const isStudentIdLocked = Boolean(lockProfileIdentity && profile.studentId.trim());
   const isMajorLocked = Boolean(lockProfileIdentity && profile.major.trim());
-  const isExtraLocked = Boolean(lockProfileIdentity);
+  const isClassLocked = Boolean(lockProfileIdentity && profile.className.trim());
+  const isCohortLocked = Boolean(lockProfileIdentity && profile.cohort.trim());
+  const isFacultyLocked = Boolean(lockProfileIdentity && profile.faculty.trim());
+  const areClassAndCohortLocked = isClassLocked && isCohortLocked;
+  const anyFieldLocked =
+    isEmailLocked ||
+    isFullNameLocked ||
+    isStudentIdLocked ||
+    isMajorLocked ||
+    isClassLocked ||
+    isCohortLocked ||
+    isFacultyLocked;
   const allFieldsLocked =
-    isEmailLocked && isFullNameLocked && isStudentIdLocked && isMajorLocked && isExtraLocked;
+    isEmailLocked &&
+    isFullNameLocked &&
+    isStudentIdLocked &&
+    isMajorLocked &&
+    isClassLocked &&
+    isCohortLocked &&
+    isFacultyLocked;
 
   const [fullName, setFullName] = useState(profile.fullName);
   const [studentId, setStudentId] = useState(profile.studentId);
@@ -840,28 +857,28 @@ export function StudentProfileModal({
       onClose();
       return;
     }
-    if (!fullName.trim()) return;
+    if (!fullName.trim() || (!isEmailLocked && !email.trim())) return;
     onSave({
       fullName: isFullNameLocked ? profile.fullName : fullName.trim(),
       studentId: isStudentIdLocked ? profile.studentId : studentId.trim(),
       major: isMajorLocked ? profile.major : major.trim(),
-      className: isExtraLocked ? profile.className : className.trim(),
-      cohort: isExtraLocked ? profile.cohort : cohort.trim(),
+      className: isClassLocked ? profile.className : className.trim(),
+      cohort: isCohortLocked ? profile.cohort : cohort.trim(),
       email: isEmailLocked ? lockedEmail : email.trim(),
-      faculty: isExtraLocked ? profile.faculty : faculty.trim(),
+      faculty: isFacultyLocked ? profile.faculty : faculty.trim(),
     });
   };
 
   return (
     <ModalShell title={tr('Hồ sơ Sinh viên', 'Student Profile')} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-        {(isEmailLocked || lockProfileIdentity) && (
+        {anyFieldLocked && (
           <div className="px-3 py-2 bg-[#F8FAFB] border border-[#DCE5EA] text-[11.5px] text-[#3E556B] flex items-start gap-2 rounded-[1.5px]">
             <Lock className="w-3.5 h-3.5 text-[#005F69] shrink-0 mt-0.5" />
             <span>
               {tr(
-                'Thông tin đăng ký lần đầu (đặc biệt MSSV và Email đăng nhập) được khóa cố định để tránh trùng lặp và hỗ trợ tìm bạn bè.',
-                'Initial registration details (especially Student ID and sign-in Email) are permanently locked to prevent duplicates and support friend lookup.'
+                'Các thông tin đã nhập sẽ được khóa cố định để tránh trùng lặp và hỗ trợ tìm bạn bè. Những mục chưa điền vẫn có thể cập nhật bổ sung.',
+                'Completed fields are permanently locked to prevent duplicates and support friend lookup. Any blank fields can still be filled in.'
               )}
             </span>
           </div>
@@ -931,7 +948,7 @@ export function StudentProfileModal({
           <div>
             <label htmlFor="modal-profile-class" className={`${LABEL_CLS} flex items-center gap-1`}>
               <span>{tr('Lớp / Khóa', 'Class / Cohort')}</span>
-              {isExtraLocked && <Lock className="w-3 h-3 text-[#777777]" />}
+              {areClassAndCohortLocked && <Lock className="w-3 h-3 text-[#777777]" />}
             </label>
             <div className="grid grid-cols-2 gap-1.5">
               <input
@@ -939,24 +956,24 @@ export function StudentProfileModal({
                 name="className"
                 type="text"
                 autoComplete="off"
-                disabled={isExtraLocked}
+                disabled={isClassLocked}
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}
                 placeholder="IC001"
                 aria-label={tr('Lớp', 'Class')}
-                className={`${isExtraLocked ? LOCKED_INPUT_CLS : INPUT_CLS} px-2.5 text-xs`}
+                className={`${isClassLocked ? LOCKED_INPUT_CLS : INPUT_CLS} px-2.5 text-xs`}
               />
               <input
                 id="modal-profile-cohort"
                 name="cohort"
                 type="text"
                 autoComplete="off"
-                disabled={isExtraLocked}
+                disabled={isCohortLocked}
                 value={cohort}
                 onChange={(e) => setCohort(e.target.value)}
                 placeholder="K50"
                 aria-label={tr('Khóa', 'Cohort')}
-                className={`${isExtraLocked ? LOCKED_INPUT_CLS : INPUT_CLS} px-2.5 text-xs`}
+                className={`${isCohortLocked ? LOCKED_INPUT_CLS : INPUT_CLS} px-2.5 text-xs`}
               />
             </div>
           </div>
@@ -965,7 +982,9 @@ export function StudentProfileModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label htmlFor="modal-profile-email" className={`${LABEL_CLS} flex items-center gap-1`}>
-              <span>{tr('Email sinh viên', 'Student email')}</span>
+              <span>
+                {tr('Email', 'Email')} <span className="text-ueh-danger dark:text-red-400">*</span>
+              </span>
               {isEmailLocked && <Lock className="w-3 h-3 text-[#777777]" />}
             </label>
             <input
@@ -973,6 +992,7 @@ export function StudentProfileModal({
               name="email"
               type="email"
               autoComplete="email"
+              required
               disabled={isEmailLocked}
               value={isEmailLocked ? lockedEmail : email}
               onChange={(e) => setEmail(e.target.value)}
@@ -982,15 +1002,15 @@ export function StudentProfileModal({
           <div>
             <label htmlFor="modal-profile-faculty" className={`${LABEL_CLS} flex items-center gap-1`}>
               <span>{tr('Thuộc Trường thành viên / Phân hiệu', 'Member School / Branch Campus')}</span>
-              {isExtraLocked && <Lock className="w-3 h-3 text-[#777777]" />}
+              {isFacultyLocked && <Lock className="w-3 h-3 text-[#777777]" />}
             </label>
             <select
               id="modal-profile-faculty"
               name="faculty"
-              disabled={isExtraLocked}
+              disabled={isFacultyLocked}
               value={faculty}
               onChange={(e) => setFaculty(e.target.value)}
-              className={`${isExtraLocked ? LOCKED_INPUT_CLS : INPUT_CLS} text-xs`}
+              className={`${isFacultyLocked ? LOCKED_INPUT_CLS : INPUT_CLS} text-xs`}
             >
               <option value="">
                 {tr(

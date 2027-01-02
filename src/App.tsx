@@ -997,10 +997,19 @@ export default function App() {
         isIdentityLocked && data.profile.major.trim()
           ? data.profile.major
           : profile.major.trim(),
-      className: isIdentityLocked ? data.profile.className : profile.className.trim(),
-      cohort: isIdentityLocked ? data.profile.cohort : profile.cohort.trim(),
+      className:
+        isIdentityLocked && data.profile.className.trim()
+          ? data.profile.className
+          : profile.className.trim(),
+      cohort:
+        isIdentityLocked && data.profile.cohort.trim()
+          ? data.profile.cohort
+          : profile.cohort.trim(),
       email: lockedEmail || profile.email.trim(),
-      faculty: isIdentityLocked ? data.profile.faculty : profile.faculty.trim(),
+      faculty:
+        isIdentityLocked && data.profile.faculty.trim()
+          ? data.profile.faculty
+          : profile.faculty.trim(),
     };
 
     if (
@@ -4440,9 +4449,7 @@ export default function App() {
             onImportSharedItem={handleImportSharedItem}
             onDeleteShareRecord={handleDeleteShareRecord}
             onActivateCredentials={handleActivateCredentials}
-            onRegisterAdditionalAccount={handleRegisterAdditionalAccount}
             onSwitchAccount={handleSwitchAccount}
-            onLogout={() => handleLogoutAccount('manual')}
             onOpenChatWithFriend={(friend) => {
               const roomId = buildDmRoomId(
                 getChatIdentityKey(data.profile, activeAccount),
