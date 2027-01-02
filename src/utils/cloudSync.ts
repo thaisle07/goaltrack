@@ -159,6 +159,10 @@ export async function loadCloudSessionState(
       .order('created_at', { ascending: false }),
   ]);
 
+  if (ownProfileRes.error) {
+    throw new Error(ownProfileRes.error.message);
+  }
+
   const ownRow = (ownProfileRes.data as ProfileRow | null) || null;
   const allAccounts = Array.isArray(allProfilesRes.data)
     ? (allProfilesRes.data as ProfileRow[]).map(mapProfileRowToAccount)

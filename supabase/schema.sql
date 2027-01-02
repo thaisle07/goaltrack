@@ -165,3 +165,11 @@ create policy "shared_items_delete_participant"
   on public.shared_items for delete
   to authenticated
   using (auth.uid() = from_user_id or auth.uid() = to_user_id);
+
+-- 6. Grant Schema & Table Privileges for Supabase Authenticated Role
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.profiles to authenticated;
+grant select, insert, update on table public.portal_data to authenticated;
+grant select, insert, update, delete on table public.friend_requests to authenticated;
+grant select, insert, update, delete on table public.shared_items to authenticated;
+
