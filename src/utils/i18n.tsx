@@ -36,6 +36,10 @@ export function AppLanguageProvider({ children }: { children: React.ReactNode })
       // ignore storage access issues
     }
     document.documentElement.lang = lang;
+    document.title =
+      lang === 'en'
+        ? 'GoalTrack - Learning Management and Study Planning System'
+        : 'GoalTrack - Hệ thống quản lý và lên kế hoạch học tập';
   }, [lang]);
 
   const setLang = (next: AppLanguage) => {
