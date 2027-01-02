@@ -134,6 +134,109 @@ import {
   StudyPlanModal,
 } from './components/Modals';
 
+interface ParsedPortalRoute {
+  view: PortalView;
+  courseId?: string | null;
+  courseSubView?: 'lms' | 'grades';
+  quizId?: string | null;
+  quizCourseFilterId?: string;
+}
+
+function parsePortalRouteFromLocation(): ParsedPortalRoute {
+  if (typeof window === 'undefined' || isGasEnvironment()) {
+    return { view: 'dashboard' };
+  }
+  const rawPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(window.location.search || '');
+
+  if (rawPath === '/' || rawPath === '/dashboard') {
+    return { view: 'dashboard' };
+  }
+  if (rawPath === '/courses') {
+    return { view: 'courses' };
+  }
+  if (rawPath.startsWith('/courses/')) {
+    const cid = decodeURIComponent(rawPath.slice('/courses/'.length)).trim();
+    if (cid) {
+      const tab = params.get('tab') === 'grades' ? 'grades' : 'lms';
+      return { view: 'courseDetail', courseId: cid, courseSubView: tab };
+    }
+    return { view: 'courses' };
+  }
+  if (rawPath === '/materials') {
+    return { view: 'materials' };
+  }
+  if (rawPath === '/studio') {
+    return { view: 'courseStudio' };
+  }
+  if (rawPath === '/quiz') {
+    const courseFilter = params.get('course') || undefined;
+    return { view: 'quiz', quizId: null, quizCourseFilterId: courseFilter };
+  }
+  if (rawPath.startsWith('/quiz/')) {
+    const qid = decodeURIComponent(rawPath.slice('/quiz/'.length)).trim();
+    if (qid === 'editor') return { view: 'quizEditor' };
+    if (qid) return { view: 'quiz', quizId: qid };
+    return { view: 'quiz', quizId: null };
+  }
+  if (rawPath === '/schedule') {
+    return { view: 'schedule' };
+  }
+  if (rawPath === '/lecturers') {
+    return { view: 'lecturers' };
+  }
+  if (rawPath === '/friends') {
+    return { view: 'friends' };
+  }
+  if (rawPath === '/settings') {
+    return { view: 'settings' };
+  }
+  return { view: 'dashboard' };
+}
+
+function buildPortalUrlPath(params: {
+  view: PortalView;
+  courseId?: string | null;
+  courseSubView?: 'lms' | 'grades';
+  quizId?: string | null;
+  quizCourseFilterId?: string;
+}): string {
+  switch (params.view) {
+    case 'dashboard':
+      return '/dashboard';
+    case 'courses':
+      return '/courses';
+    case 'materials':
+      return '/materials';
+    case 'courseDetail': {
+      if (!params.courseId) return '/courses';
+      const base = `/courses/${encodeURIComponent(params.courseId)}`;
+      return params.courseSubView === 'grades' ? `${base}?tab=grades` : base;
+    }
+    case 'courseStudio':
+      return '/studio';
+    case 'quiz': {
+      if (params.quizId) return `/quiz/${encodeURIComponent(params.quizId)}`;
+      if (params.quizCourseFilterId && params.quizCourseFilterId !== 'ALL') {
+        return `/quiz?course=${encodeURIComponent(params.quizCourseFilterId)}`;
+      }
+      return '/quiz';
+    }
+    case 'quizEditor':
+      return '/quiz/editor';
+    case 'schedule':
+      return '/schedule';
+    case 'lecturers':
+      return '/lecturers';
+    case 'friends':
+      return '/friends';
+    case 'settings':
+      return '/settings';
+    default:
+      return '/dashboard';
+  }
+}
+
 export default function App() {
   const { lang, setLang, tr } = useAppLanguage();
   const trRef = useRef(tr);
@@ -168,10 +271,13 @@ export default function App() {
   const cloudSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastCloudSavedJsonRef = useRef<string>('');
 
-  const [view, setView] = useState<PortalView>('dashboard');
+  const [initialRoute] = useState<ParsedPortalRoute>(() => parsePortalRouteFromLocation());
+  const [view, setView] = useState<PortalView>(initialRoute.view);
   const [selectedSemesterId, setSelectedSemesterId] = useState<string>('ALL');
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
-  const [courseSubView, setCourseSubView] = useState<'lms' | 'grades'>('lms');
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(initialRoute.courseId ?? null);
+  const [courseSubView, setCourseSubView] = useState<'lms' | 'grades'>(
+    initialRoute.courseSubView ?? 'lms'
+  );
   const [targetCourseSection, setTargetCourseSection] = useState<{
     courseId: string;
     sectionName: string;
@@ -180,8 +286,12 @@ export default function App() {
   const [studioConfig, setStudioConfig] = useState<{ tool: StudioToolId; courseId?: string }>({
     tool: 'create_course',
   });
-  const [selectedQuizId, setSelectedQuizId] = useState<string | null>(null);
-  const [quizCourseFilterId, setQuizCourseFilterId] = useState<string | undefined>(undefined);
+  const [selectedQuizId, setSelectedQuizId] = useState<string | null>(initialRoute.quizId ?? null);
+  const [quizCourseFilterId, setQuizCourseFilterId] = useState<string | undefined>(
+    initialRoute.quizCourseFilterId
+  );
+  const isPopstateNavRef = useRef<boolean>(false);
+  const hasSyncedInitialRouteRef = useRef<boolean>(false);
   const [quizBreadcrumbInfo, setQuizBreadcrumbInfo] = useState<{
     mode: QuizSubViewMode;
     quizTitle?: string;
@@ -457,6 +567,80 @@ export default function App() {
       flushLocal();
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isGasEnvironment() || isInitialLoading) return;
+
+    const hash = window.location.hash || '';
+    const isLoggedIn = Boolean(activeAccount);
+    const targetUrl = isLoggedIn
+      ? buildPortalUrlPath({
+          view,
+          courseId: selectedCourseId,
+          courseSubView,
+          quizId: selectedQuizId,
+          quizCourseFilterId,
+        })
+      : '/';
+
+    const currentUrl = `${window.location.pathname || '/'}${window.location.search || ''}`;
+
+    if (isPopstateNavRef.current) {
+      isPopstateNavRef.current = false;
+      if (hash) {
+        window.history.replaceState(null, '', targetUrl);
+      }
+      return;
+    }
+
+    if (!hasSyncedInitialRouteRef.current) {
+      hasSyncedInitialRouteRef.current = true;
+      if (currentUrl !== targetUrl || hash) {
+        window.history.replaceState(null, '', targetUrl);
+      }
+      return;
+    }
+
+    if (currentUrl !== targetUrl || hash) {
+      window.history.pushState(null, '', targetUrl);
+    }
+  }, [
+    isInitialLoading,
+    activeAccount?.accountId,
+    view,
+    selectedCourseId,
+    courseSubView,
+    selectedQuizId,
+    quizCourseFilterId,
+  ]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isGasEnvironment()) return;
+    const onPopState = () => {
+      if (!activeAccountRef.current) return;
+      const parsed = parsePortalRouteFromLocation();
+      isPopstateNavRef.current = true;
+      setView(parsed.view);
+      setSelectedCourseId('courseId' in parsed ? (parsed.courseId ?? null) : null);
+      setCourseSubView(parsed.courseSubView ?? 'lms');
+      setSelectedQuizId('quizId' in parsed ? (parsed.quizId ?? null) : null);
+      setQuizCourseFilterId(parsed.quizCourseFilterId);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (
+      !isInitialLoading &&
+      activeAccount &&
+      view === 'courseDetail' &&
+      !data.courses.some((c) => c.Course_ID === selectedCourseId)
+    ) {
+      setView('courses');
+      setSelectedCourseId(null);
+    }
+  }, [isInitialLoading, activeAccount, view, selectedCourseId, data.courses]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
